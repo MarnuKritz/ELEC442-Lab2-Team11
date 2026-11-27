@@ -38,7 +38,7 @@ TABLE_Z0 = -0.011
 # Consequently,
 # z = height above the table + TABLE_Z0 and therefore height above the table = z + 0.011
 
-if SETUP == 1:
+if SEaTUP == 1:
     # One large pillar (310 mm tall) between the start and the end
     obstacles = np.array([
         Cylinder_Obstacle(np.array([0.65, 0.0, TABLE_Z0]), np.array([0.65, 0.0, TABLE_Z0 + 0.310]), 0.25),

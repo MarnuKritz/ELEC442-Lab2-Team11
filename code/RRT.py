@@ -101,7 +101,7 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
     time.sleep(2)   # let the arm settle at the start
 
     # --------------------------------------------------------------------------
-    # TODO 1: Implement Goal-Biased Random Joint Sampling
+    # 1: Implement Goal-Biased Random Joint Sampling (DONE)
     # --------------------------------------------------------------------------
     def rand_point(goal_phi: np.ndarray, bias: float = 0.1) -> np.ndarray:
         """
@@ -123,12 +123,17 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         # between its limits (joint_limits[0] has the minimums, joint_limits[1] the maximums).
         # np.random.random() and np.random.uniform(low, high) will help here.
         probability = np.random.random()
-        die_outcome = round(np.random.uniform(0.5, 6.5))
-        pass
+
+        if probability < bias:
+            return goal_phi
+
+        q_rand = np.random.uniform(joint_limits[0], joint_limits[1])
+
+        return q_rand
         # == end student section ==
 
     # --------------------------------------------------------------------------
-    # TODO 2: Implement Small Step Function
+    # 2: Implement Small Step Function (DONE)
     # --------------------------------------------------------------------------
     def small_step(q_near: np.ndarray, q_rand: np.ndarray, step_size: float = 0.1) -> np.ndarray:
         """
@@ -151,11 +156,18 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         # == start student section ==
         # Move step_size radians from q_near toward q_rand
         # hint: use np.linalg.norm(v)
-        pass
+        v = q_rand - q_near
+        distancce = np.linalg.norm(v)
+
+        if distance <= step_size:
+            return q_rand
+        
+        q_new = q_near + step_size*(v/distance)
+
         # == end student section ==
 
     # --------------------------------------------------------------------------
-    # TODO 3: Implement Backtracking Function
+    # 3: Implement Backtracking Function (DONE)
     # --------------------------------------------------------------------------
     def backtrack(node_idx: int) -> list[np.ndarray]:
         """
@@ -169,13 +181,15 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         # == start student section ==
         path = []
         while node_idx is not None:
-            # TODO: add this node's configuration to path, then move to its parent
-            pass
+            path.append(tree.nodes[node_idx])
+            node_idx = tree.parents[node_idx]
+
         return path
+            
         # == end student section ==
 
     # --------------------------------------------------------------------------
-    # TODO 4: Main RRT Loop
+    # 4: Main RRT Loop (DONE)
     # --------------------------------------------------------------------------
     # Feel free to tune these for smoother motion
     step_size = 0.05  # in radians
@@ -186,11 +200,26 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
 
     for i in range(max_iterations):
         # == start student section ==
-        # TODO: one RRT iteration. Sample a configuration, find the nearest node in the tree,
+        # (DONE) one RRT iteration. Sample a configuration, find the nearest node in the tree,
         # take a small step toward the sample, and add the new configuration to the tree if it
         # is collision-free. If you added it and it is within success_threshold of destination_phi,
         # set path_found = True and stop the loop with break.
-        pass
+        
+        q_rand = rand_point(destination_phi)
+
+        q_near, near_idx = tree.get_nearest_neighbor(q_rand)
+
+        q_new = small_step(q_near, q_rand, step_size)
+
+        if helpers.is_configuration_colliding(q_new):
+            continue
+
+        tree.add_node(q_near, near_idx)
+
+        if np.linalg.norm(q_new - destination_phi) < success_threshold:
+            path_found = True
+            break
+
         # == end student section ==
 
     # --------------------------------------------------------------------------
