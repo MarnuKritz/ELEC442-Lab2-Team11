@@ -157,13 +157,13 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         # Move step_size radians from q_near toward q_rand
         # hint: use np.linalg.norm(v)
         v = q_rand - q_near
-        distancce = np.linalg.norm(v)
+        distance = np.linalg.norm(v)
 
-        if distance <= step_size:
-            return q_rand
         
         q_new = q_near + step_size*(v/distance)
 
+        return q_new
+    
         # == end student section ==
 
     # --------------------------------------------------------------------------
@@ -205,7 +205,7 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         # is collision-free. If you added it and it is within success_threshold of destination_phi,
         # set path_found = True and stop the loop with break.
         
-        q_rand = rand_point(destination_phi)
+        q_rand = rand_point(destination_phi, bias=0.2)
 
         q_near, near_idx = tree.get_nearest_neighbor(q_rand)
 
@@ -214,7 +214,9 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         if helpers.is_configuration_colliding(q_new):
             continue
 
-        tree.add_node(q_near, near_idx)
+        tree.add_node(q_new, near_idx)
+
+        print(q_new)
 
         if np.linalg.norm(q_new - destination_phi) < success_threshold:
             path_found = True
@@ -240,7 +242,7 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
     print(f"Path found! {len(path)} tree nodes")
 
     # Straighten the path. Uncomment to remove the wiggle
-    # path = helpers.shortcut_path(path, step_size)
+    path = helpers.shortcut_path(path, step_size)
     
     # 3D plot of the plan. Close the window to run it on the arm
     helpers.plot_path(path)
